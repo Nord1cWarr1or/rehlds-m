@@ -120,4 +120,65 @@ namespace {
         EXPECT_TRUE(line.empty());
         EXPECT_EQ(line.cursor(), 0U);
     }
+
+    TEST(InputLineTest, WordLeftSkipsSpacesThenTheWord)
+    {
+        auto line = make_line("map  de_dust2  ", 15);
+
+        EXPECT_TRUE(line.move_word_left());
+        EXPECT_EQ(line.cursor(), 5U);
+        EXPECT_TRUE(line.move_word_left());
+        EXPECT_EQ(line.cursor(), 0U);
+        EXPECT_FALSE(line.move_word_left());
+    }
+
+    TEST(InputLineTest, WordRightStopsAtTheEndOfTheNextWord)
+    {
+        auto line = make_line("map\tde_dust2 x", 0);
+
+        EXPECT_TRUE(line.move_word_right());
+        EXPECT_EQ(line.cursor(), 3U);
+        EXPECT_TRUE(line.move_word_right());
+        EXPECT_EQ(line.cursor(), 12U);
+        EXPECT_TRUE(line.move_word_right());
+        EXPECT_EQ(line.cursor(), 14U);
+        EXPECT_FALSE(line.move_word_right());
+    }
+
+    TEST(InputLineTest, KillWordLeftRemovesTheWordAndTrailingSpaces)
+    {
+        auto line = make_line("sv_gravity 800  ", 16);
+
+        EXPECT_TRUE(line.kill_word_left());
+        EXPECT_EQ(line.text(), "sv_gravity ");
+        EXPECT_EQ(line.cursor(), 11U);
+    }
+
+    TEST(InputLineTest, KillWordLeftInsideAWordRemovesItsBeginning)
+    {
+        auto line = make_line("sv_gravity", 3);
+
+        EXPECT_TRUE(line.kill_word_left());
+        EXPECT_EQ(line.text(), "gravity");
+        EXPECT_EQ(line.cursor(), 0U);
+    }
+
+    TEST(InputLineTest, KillWordRightRemovesLeadingSpacesAndTheWord)
+    {
+        auto line = make_line("say  hello world", 3);
+
+        EXPECT_TRUE(line.kill_word_right());
+        EXPECT_EQ(line.text(), "say world");
+        EXPECT_EQ(line.cursor(), 3U);
+    }
+
+    TEST(InputLineTest, WordKillsAtLineBoundsChangeNothing)
+    {
+        auto line = make_line("abc", 0);
+
+        EXPECT_FALSE(line.kill_word_left());
+        line.move_end();
+        EXPECT_FALSE(line.kill_word_right());
+        EXPECT_EQ(line.text(), "abc");
+    }
 }

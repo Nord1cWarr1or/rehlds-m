@@ -63,6 +63,18 @@ namespace View {
         /// Moves the cursor to the end of the line.
         bool move_end();
 
+        /// Moves the cursor to the beginning of the word before it (words are separated by whitespace).
+        bool move_word_left();
+
+        /// Moves the cursor to the end of the word after it (words are separated by whitespace).
+        bool move_word_right();
+
+        /// Removes the text from the beginning of the word before the cursor up to the cursor.
+        bool kill_word_left();
+
+        /// Removes the text from the cursor up to the end of the word after it.
+        bool kill_word_right();
+
         /// Replaces the whole text and moves the cursor to its end.
         bool assign(std::string_view text);
 
@@ -70,6 +82,12 @@ namespace View {
         std::string take();
 
       private:
+        /// Returns the position where the word before the cursor begins.
+        [[nodiscard]] std::string::size_type word_start() const;
+
+        /// Returns the position where the word after the cursor ends.
+        [[nodiscard]] std::string::size_type word_end() const;
+
         /// The current text.
         std::string text_{};
 

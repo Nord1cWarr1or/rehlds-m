@@ -28,6 +28,12 @@ namespace {
         return position - 1;
     }
 
+    /// Checks whether the character separates words.
+    bool is_word_separator(const char ch)
+    {
+        return (' ' == ch) || ('\t' == ch);
+    }
+
     /// Returns the position that follows the character at the given position.
     std::string::size_type next_char(const std::string& /* text */, const std::string::size_type position)
     {
@@ -116,6 +122,59 @@ namespace View {
         return true;
     }
 
+    bool InputLine::move_word_left()
+    {
+        const auto start = word_start();
+
+        if (start == cursor_) {
+            return false;
+        }
+
+        cursor_ = start;
+
+        return true;
+    }
+
+    bool InputLine::move_word_right()
+    {
+        const auto end = word_end();
+
+        if (end == cursor_) {
+            return false;
+        }
+
+        cursor_ = end;
+
+        return true;
+    }
+
+    bool InputLine::kill_word_left()
+    {
+        const auto start = word_start();
+
+        if (start == cursor_) {
+            return false;
+        }
+
+        text_.erase(start, cursor_ - start);
+        cursor_ = start;
+
+        return true;
+    }
+
+    bool InputLine::kill_word_right()
+    {
+        const auto end = word_end();
+
+        if (end == cursor_) {
+            return false;
+        }
+
+        text_.erase(cursor_, end - cursor_);
+
+        return true;
+    }
+
     bool InputLine::assign(const std::string_view text)
     {
         if ((text == text_) && (cursor_ == text_.size())) {
@@ -133,5 +192,35 @@ namespace View {
         cursor_ = 0;
 
         return std::exchange(text_, {});
+    }
+
+    std::string::size_type InputLine::word_start() const
+    {
+        auto position = cursor_;
+
+        while ((position > 0) && is_word_separator(text_[position - 1])) {
+            --position;
+        }
+
+        while ((position > 0) && !is_word_separator(text_[position - 1])) {
+            --position;
+        }
+
+        return position;
+    }
+
+    std::string::size_type InputLine::word_end() const
+    {
+        auto position = cursor_;
+
+        while ((position < text_.size()) && is_word_separator(text_[position])) {
+            ++position;
+        }
+
+        while ((position < text_.size()) && !is_word_separator(text_[position])) {
+            ++position;
+        }
+
+        return position;
     }
 }

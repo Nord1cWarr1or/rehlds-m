@@ -26,11 +26,13 @@ target_sources("${TARGET_NAME}"
     "${HPP_SOURCES_DIR}/base_view.hpp"
     "${HPP_SOURCES_DIR}/console_input.hpp"
     "${HPP_SOURCES_DIR}/console_view.hpp"
+    "${HPP_SOURCES_DIR}/escape_sequence.hpp"
     "${HPP_SOURCES_DIR}/input_line.hpp"
     "${HPP_SOURCES_DIR}/input_line_editor.hpp"
 
   PRIVATE
     "${CPP_SOURCES_DIR}/console_input.cpp"
+    "${CPP_SOURCES_DIR}/escape_sequence.cpp"
     "${CPP_SOURCES_DIR}/input_line.cpp"
     "${CPP_SOURCES_DIR}/input_line_editor.cpp"
 )
