@@ -116,7 +116,7 @@ namespace Model {
         // remainder: the frame work, the loop overhead and the sleep overshoot are absorbed by the next
         // sleep, so the average rate matches the target exactly
         const auto period = std::chrono::nanoseconds{1'000'000'000 / target_fps};
-        const auto max_lag = period * 5;
+        const auto max_lag = std::max<std::chrono::nanoseconds>(period * 5, std::chrono::milliseconds{10});
         auto next_frame_time = Clock::now();
 
         while (serverapi_interface.run_frame()) {
@@ -125,8 +125,9 @@ namespace Model {
 
             next_frame_time += period;
 
-            // Short frame time spikes are caught up by starting the next frames at once; after a longer
-            // stall (e.g. a map change) the schedule restarts instead of running a long burst of frames
+            // Frame time spikes of up to 10 ms (or 5 periods at low rates) are caught up by starting the next
+            // frames at once; after a longer stall (e.g. a map change) the schedule restarts instead of running
+            // a long burst of frames
             if (const auto now = Clock::now(); now > (next_frame_time + max_lag)) {
                 next_frame_time = now;
             }
