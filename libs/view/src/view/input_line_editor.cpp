@@ -22,10 +22,32 @@
 #include "view/utf8.hpp"
 
 namespace {
-    /// Returns the number of terminal columns the text occupies.
-    std::string::size_type column_count(const std::string_view text)
+    /// An unterminated output fragment longer than this is written out as a line of its own.
+    constexpr std::string::size_type max_partial_output_columns = 160;
+
+    /// Returns the length of the text up to and including its last newline.
+    std::string::size_type complete_lines_length(const std::string_view text)
     {
-        return View::utf8::char_count(text);
+        const auto last_newline = text.rfind('\n');
+
+        return (std::string_view::npos == last_newline) ? 0 : (last_newline + 1);
+    }
+
+    /// Returns the column the text ends at when it starts at the given column (tab stops every 8 columns).
+    std::string::size_type advance_columns(const std::string_view text, std::string::size_type column = 0)
+    {
+        constexpr std::string::size_type tab_width = 8;
+
+        for (const auto ch : text) {
+            if ('\t' == ch) {
+                column = ((column / tab_width) + 1) * tab_width;
+            }
+            else if (!View::utf8::is_continuation(static_cast<unsigned char>(ch))) {
+                ++column;
+            }
+        }
+
+        return column;
     }
 }
 
@@ -45,37 +67,71 @@ namespace View {
     {
         const std::lock_guard lock{mutex_};
 
-        if (line_.cursor() != line_.text().size()) {
+        // Leave only the command in the console history; the partial output moves to the next row
+        if (!partial_output_.empty()) {
+            erase_rendered();
+            stream_ << line_.text();
+        }
+        else if (line_.cursor() != line_.text().size()) {
             stream_ << '\r' << line_.text();
         }
 
         stream_ << '\n';
-        stream_.flush();
         rendered_columns_ = 0;
 
-        return line_.take();
+        auto text = line_.take();
+        refresh();
+        stream_.flush();
+
+        return text;
     }
 
     void InputLineEditor::write_output(const std::string_view text)
     {
         const std::lock_guard lock{mutex_};
 
-        erase_rendered();
-        stream_ << text;
-        refresh();
+        if (line_.empty()) {
+            // The partial output is already on screen with the cursor right after it: just append
+            stream_ << text;
+            partial_output_.append(text);
+            partial_output_.erase(0, complete_lines_length(partial_output_));
+
+            if (advance_columns(partial_output_) > max_partial_output_columns) {
+                stream_ << '\n';
+                partial_output_.clear();
+            }
+
+            rendered_columns_ = advance_columns(partial_output_);
+        }
+        else {
+            erase_rendered();
+            partial_output_.append(text);
+
+            const auto complete_length = complete_lines_length(partial_output_);
+            stream_ << std::string_view{partial_output_}.substr(0, complete_length);
+            partial_output_.erase(0, complete_length);
+
+            if (advance_columns(partial_output_) > max_partial_output_columns) {
+                stream_ << partial_output_ << '\n';
+                partial_output_.clear();
+            }
+
+            refresh();
+        }
+
         stream_.flush();
     }
 
     void InputLineEditor::refresh()
     {
         const auto& text = line_.text();
-        const auto columns = column_count(text);
+        const auto columns = advance_columns(text, advance_columns(partial_output_));
 
         if ((0 == columns) && (0 == rendered_columns_)) {
             return;
         }
 
-        stream_ << '\r' << text;
+        stream_ << '\r' << partial_output_ << text;
 
         // Blank out what is left of a longer line drawn before
         const auto padding = (rendered_columns_ > columns) ? (rendered_columns_ - columns) : 0;
@@ -83,7 +139,7 @@ namespace View {
 
         // Place the cursor by reprinting the text before it
         if ((padding != 0) || (line_.cursor() != text.size())) {
-            stream_ << '\r' << std::string_view{text}.substr(0, line_.cursor());
+            stream_ << '\r' << partial_output_ << std::string_view{text}.substr(0, line_.cursor());
         }
 
         rendered_columns_ = columns;

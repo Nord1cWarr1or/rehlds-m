@@ -50,6 +50,19 @@ namespace {
         EXPECT_EQ(output.substr(output.size() - 4), "\rcmd");
         EXPECT_EQ(editor->line(), "cmd");
     }
+
+    TEST_F(ConsoleViewTest, FragmentedEchoIsAssembledIntoOneLine)
+    {
+        editor->apply(&InputLine::insert, "x");
+
+        view.print("Executing ");
+        view.print("Admins ");
+        view.print("File");
+        view.print("\n");
+
+        EXPECT_NE(stream.str().find("Executing Admins File\n"), std::string::npos);
+        EXPECT_EQ(editor->line(), "x");
+    }
 }
 
 #endif

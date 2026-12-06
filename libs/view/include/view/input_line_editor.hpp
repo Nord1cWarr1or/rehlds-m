@@ -38,8 +38,12 @@ namespace View {
      * (engine text and log messages) goes through \c write_output, which erases the rendered line, writes
      * the text and draws the line again, so the output never overwrites what the user is typing.
      *
-     * Rendering uses only carriage returns and spaces: the whole line is reprinted after every change.
-     * The line is assumed to fit into one terminal row, one column per character.
+     * Console output is line-based but may arrive in fragments (the engine's echo command prints each
+     * argument separately). A trailing fragment without a newline is kept and drawn in front of the input
+     * line until the rest of its line arrives, so it is visible at once and never overwritten.
+     *
+     * Rendering uses only carriage returns and spaces: the whole row is reprinted after every change.
+     * The row is assumed to fit into the terminal width, one column per character.
      */
     class InputLineEditor final {
       public:
@@ -84,6 +88,8 @@ namespace View {
         /**
          * @brief Writes console output while keeping the input line intact.
          *
+         * Complete lines are written above the input line; an unterminated tail is kept in front of it.
+         *
          * @param text The text to write.
          */
         void write_output(std::string_view text);
@@ -112,7 +118,10 @@ namespace View {
         /// The input line.
         InputLine line_{};
 
-        /// The number of columns the rendered line currently occupies.
+        /// The unterminated tail of the console output, drawn in front of the input line.
+        std::string partial_output_{};
+
+        /// The number of columns the rendered row (partial output and input line) currently occupies.
         std::string::size_type rendered_columns_{};
     };
 

@@ -139,4 +139,80 @@ namespace {
 
         EXPECT_EQ(take_output(), "\r\xD0\xBF \r\xD0\xBF");
     }
+
+    TEST_F(InputLineEditorTest, FragmentedOutputWithoutInputLineIsWrittenAsIs)
+    {
+        editor.write_output("Executing ");
+        editor.write_output("Admins ");
+        editor.write_output("File");
+        editor.write_output("\n");
+
+        EXPECT_EQ(take_output(), "Executing Admins File\n");
+    }
+
+    TEST_F(InputLineEditorTest, PartialOutputIsDrawnInFrontOfTheInputLine)
+    {
+        editor.write_output("Executing ");
+        take_output();
+
+        editor.apply(&InputLine::insert, "s");
+
+        EXPECT_EQ(take_output(), "\rExecuting s");
+    }
+
+    TEST_F(InputLineEditorTest, PartialOutputIsCompletedAboveTheInputLine)
+    {
+        editor.apply(&InputLine::insert, "cmd");
+        editor.write_output("Executing ");
+        take_output();
+
+        editor.write_output("File\n");
+
+        // "Executing cmd" is erased, the completed line written, the input line drawn again
+        EXPECT_EQ(take_output(), "\r" + std::string(13, ' ') + "\rExecuting File\n\rcmd");
+    }
+
+    TEST_F(InputLineEditorTest, CursorPlacementAccountsForPartialOutput)
+    {
+        editor.write_output("> ");
+        editor.apply(&InputLine::insert, "ab");
+        take_output();
+
+        editor.apply(&InputLine::move_left);
+
+        EXPECT_EQ(take_output(), "\r> ab\r> a");
+    }
+
+    TEST_F(InputLineEditorTest, SubmittedCommandLeavesPartialOutputForTheNextRow)
+    {
+        editor.write_output("Executing ");
+        editor.apply(&InputLine::insert, "cmd");
+        take_output();
+
+        EXPECT_EQ(editor.submit_line(), "cmd");
+        EXPECT_EQ(take_output(), "\r" + std::string(13, ' ') + "\rcmd\n\rExecuting ");
+    }
+
+    TEST_F(InputLineEditorTest, TabsInPartialOutputAreCountedToTheNextTabStop)
+    {
+        editor.write_output("a\t");
+        editor.apply(&InputLine::insert, "b");
+        take_output();
+
+        editor.apply(&InputLine::backspace);
+
+        // "a<tab>b" spans 9 columns, "a<tab>" spans 8: one column is blanked
+        EXPECT_EQ(take_output(), "\ra\t \ra\t");
+    }
+
+    TEST_F(InputLineEditorTest, OverlongPartialOutputIsWrittenAsALine)
+    {
+        const auto chunk = std::string(100, 'x');
+
+        editor.write_output(chunk);
+        editor.write_output(chunk);
+        editor.apply(&InputLine::insert, "a");
+
+        EXPECT_EQ(take_output(), chunk + chunk + "\n\ra");
+    }
 }
