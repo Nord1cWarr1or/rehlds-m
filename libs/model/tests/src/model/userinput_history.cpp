@@ -53,6 +53,18 @@ namespace {
         ASSERT_EQ(history.previous(), std::nullopt);
     }
 
+    TEST_F(UserInputHistoryTest, AppendUtf8Input)
+    {
+        history.append("say \xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82"); // "say привет"
+        EXPECT_EQ(history.previous(), "say \xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82");
+    }
+
+    TEST_F(UserInputHistoryTest, AppendInputWithControlCharacters)
+    {
+        history.append("say \x1B[2Jhi");
+        EXPECT_EQ(history.previous(), std::nullopt);
+    }
+
     TEST_F(UserInputHistoryTest, AppendDuplicateInput)
     {
         history.append("test");

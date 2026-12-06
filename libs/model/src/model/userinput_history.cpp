@@ -21,6 +21,7 @@
 #include "model/userinput_history.hpp"
 #include "util/file.hpp"
 #include "util/string.hpp"
+#include <algorithm>
 #include <string_view>
 #include <vector>
 
@@ -28,10 +29,19 @@ namespace {
     /// A vector to store history lines when saving to file.
     std::vector<std::string> history_lines{};
 
+    /// Checks whether the input contains an ASCII control character (bytes of UTF-8 characters are allowed).
+    bool has_control_chars(const std::string_view input) noexcept
+    {
+        return std::any_of(input.cbegin(), input.cend(), [](const char ch) {
+            const auto byte = static_cast<unsigned char>(ch);
+            return (byte < 0x20U) || (0x7FU == byte);
+        });
+    }
+
     /// Check if the input is valid.
     bool is_valid_input(const std::string_view input) noexcept
     {
-        return (!Util::str::is_empty_or_space(input)) && Util::str::is_printable(input);
+        return (!Util::str::is_empty_or_space(input)) && !has_control_chars(input);
     }
 }
 

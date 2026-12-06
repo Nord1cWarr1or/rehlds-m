@@ -24,14 +24,19 @@
 #include "view/escape_sequence.hpp"
 #include "view/linux/terminal_settings.hpp"
 #include "view/linux/tty_redirect.hpp"
+#include "view/utf8.hpp"
 #include <array>
 #include <poll.h>
 #include <string>
 #include <unistd.h>
+#include <utility>
 
 namespace {
     /// How long to wait for the rest of an escape sequence before treating ESC as a lone key press.
     constexpr auto escape_timeout_msec = 50;
+
+    /// How long to wait for the remaining bytes of a multi-byte UTF-8 character.
+    constexpr auto utf8_timeout_msec = 50;
 
     /// Reads a byte from the standard input; returns 0 on end of input or error.
     int read_char_from_stdin()
@@ -85,6 +90,38 @@ namespace View {
         }
     }
 
+    int ConsoleInput::handle_utf8_input(const int lead)
+    {
+        const auto length = utf8::sequence_length(static_cast<unsigned char>(lead));
+
+        if (length < 2) {
+            return 0;
+        }
+
+        std::string bytes(1, static_cast<std::string::value_type>(lead));
+
+        while (bytes.size() < length) {
+            const auto next = read_char_from_stdin(utf8_timeout_msec);
+
+            if (next < 0) {
+                return 0;
+            }
+
+            // A byte that cannot continue the character starts the next input
+            if (!utf8::is_continuation(static_cast<unsigned char>(next))) {
+                return next;
+            }
+
+            bytes.push_back(static_cast<std::string::value_type>(next));
+        }
+
+        if (utf8::is_printable_char(bytes)) {
+            editor_->apply(&InputLine::insert, bytes);
+        }
+
+        return 0;
+    }
+
     void ConsoleInput::read_input()
     {
         const ScopedTerminalSettings terminal_settings{};
@@ -93,13 +130,20 @@ namespace View {
         std::array<::pollfd, 1> pfd{{{STDIN_FILENO, POLLIN, 0}}};
         constexpr ::nfds_t pfd_size = 1;
         constexpr auto timeout_msec = 100;
+        auto next_char = 0; // A byte already read that has not been handled yet
 
         while (running_) {
-            if (::poll(pfd.data(), pfd_size, timeout_msec) <= 0) {
-                continue;
+            auto input_char = std::exchange(next_char, 0);
+
+            if (0 == input_char) {
+                if (::poll(pfd.data(), pfd_size, timeout_msec) <= 0) {
+                    continue;
+                }
+
+                input_char = read_char_from_stdin();
             }
 
-            switch (const auto input_char = read_char_from_stdin(); input_char) {
+            switch (input_char) {
                 case '\0': continue;
                 case '\n': handle_newline(); break;
                 case '\x1B': handle_escape(); break;
@@ -107,7 +151,15 @@ namespace View {
                 case '\b': editor_->apply(&InputLine::kill_word_left); break;   // Ctrl+Backspace
                 case '\x17': editor_->apply(&InputLine::kill_word_left); break; // Ctrl+W
                 case '\t': handle_tab(); break;
-                default: handle_char(static_cast<std::string::value_type>(input_char)); break;
+                default:
+                    if (input_char < 0x80) {
+                        handle_char(static_cast<std::string::value_type>(input_char));
+                    }
+                    else {
+                        next_char = handle_utf8_input(input_char);
+                    }
+
+                    break;
             }
         }
     }

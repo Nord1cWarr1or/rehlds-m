@@ -19,12 +19,13 @@
  */
 
 #include "view/input_line_editor.hpp"
+#include "view/utf8.hpp"
 
 namespace {
     /// Returns the number of terminal columns the text occupies.
     std::string::size_type column_count(const std::string_view text)
     {
-        return text.size();
+        return View::utf8::char_count(text);
     }
 }
 

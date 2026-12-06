@@ -28,6 +28,7 @@ namespace View {
      * @brief The text and the cursor of the console input line.
      *
      * Pure state without any terminal output, so every editing rule can be tested in isolation.
+     * The text is stored as UTF-8; cursor moves and deletions step over whole characters.
      * Each editing operation returns \c true when it changed the text or the cursor position,
      * which tells the caller whether the rendered line has to be refreshed.
      */

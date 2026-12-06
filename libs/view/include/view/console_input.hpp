@@ -96,6 +96,16 @@ namespace View {
 #ifndef _WIN32
         /// Handles ANSI escape codes.
         void handle_escape();
+
+        /**
+         * @brief Reads the rest of a multi-byte UTF-8 character and inserts it into the input line.
+         *
+         * @param lead The first byte of the character.
+         *
+         * @return A byte that was read but does not belong to the character (it must be handled
+         * as the next input), or 0.
+         */
+        int handle_utf8_input(int lead);
 #endif
         /// Handles the up arrow key.
         void handle_up_arrow();

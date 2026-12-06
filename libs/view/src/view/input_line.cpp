@@ -19,25 +19,14 @@
  */
 
 #include "view/input_line.hpp"
+#include "view/utf8.hpp"
 #include <utility>
 
 namespace {
-    /// Returns the position of the character that precedes the given position.
-    std::string::size_type previous_char(const std::string& /* text */, const std::string::size_type position)
-    {
-        return position - 1;
-    }
-
     /// Checks whether the character separates words.
     bool is_word_separator(const char ch)
     {
         return (' ' == ch) || ('\t' == ch);
-    }
-
-    /// Returns the position that follows the character at the given position.
-    std::string::size_type next_char(const std::string& /* text */, const std::string::size_type position)
-    {
-        return position + 1;
     }
 }
 
@@ -60,7 +49,7 @@ namespace View {
             return false;
         }
 
-        const auto start = previous_char(text_, cursor_);
+        const auto start = utf8::previous_char(text_, cursor_);
         text_.erase(start, cursor_ - start);
         cursor_ = start;
 
@@ -73,7 +62,7 @@ namespace View {
             return false;
         }
 
-        text_.erase(cursor_, next_char(text_, cursor_) - cursor_);
+        text_.erase(cursor_, utf8::next_char(text_, cursor_) - cursor_);
 
         return true;
     }
@@ -84,7 +73,7 @@ namespace View {
             return false;
         }
 
-        cursor_ = previous_char(text_, cursor_);
+        cursor_ = utf8::previous_char(text_, cursor_);
 
         return true;
     }
@@ -95,7 +84,7 @@ namespace View {
             return false;
         }
 
-        cursor_ = next_char(text_, cursor_);
+        cursor_ = utf8::next_char(text_, cursor_);
 
         return true;
     }

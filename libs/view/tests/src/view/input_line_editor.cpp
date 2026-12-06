@@ -129,4 +129,14 @@ namespace {
 
         EXPECT_EQ(take_output(), "\r  \rlist\n\rab");
     }
+
+    TEST_F(InputLineEditorTest, Utf8CharactersTakeOneColumnEach)
+    {
+        editor.apply(&InputLine::insert, "\xD0\xBF\xD1\x80"); // "пр"
+        take_output();
+
+        editor.apply(&InputLine::backspace);
+
+        EXPECT_EQ(take_output(), "\r\xD0\xBF \r\xD0\xBF");
+    }
 }

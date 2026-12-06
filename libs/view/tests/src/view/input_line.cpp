@@ -181,4 +181,27 @@ namespace {
         EXPECT_FALSE(line.kill_word_right());
         EXPECT_EQ(line.text(), "abc");
     }
+
+    TEST(InputLineTest, EditingStepsOverWholeUtf8Characters)
+    {
+        View::InputLine line{};
+        line.insert("\xD0\xBF\xD1\x80\xD0\xB8"); // "при"
+
+        EXPECT_TRUE(line.move_left());
+        EXPECT_EQ(line.cursor(), 4U);
+        EXPECT_TRUE(line.backspace());
+        EXPECT_EQ(line.text(), "\xD0\xBF\xD0\xB8"); // "пи"
+        EXPECT_EQ(line.cursor(), 2U);
+        EXPECT_TRUE(line.erase());
+        EXPECT_EQ(line.text(), "\xD0\xBF"); // "п"
+    }
+
+    TEST(InputLineTest, WordOperationsWorkWithUtf8Words)
+    {
+        View::InputLine line{};
+        line.insert("say \xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82"); // "say привет"
+
+        EXPECT_TRUE(line.kill_word_left());
+        EXPECT_EQ(line.text(), "say ");
+    }
 }
