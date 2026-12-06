@@ -18,12 +18,17 @@
  * For commercial use, contact: sourceengine@valvesoftware.com
  */
 
+#include "core/exports.hpp"
 #include "common/hlds/interface/hlds_exports.hpp"
 #include "common/interface.hpp"
 #include "common/platform.hpp"
 #include "util/logger.hpp"
+#include <utility>
 
 namespace {
+    /// The engine console output filter.
+    Core::OutputFilter output_filter{};
+
     class Exports final : public Common::HldsExports {
       public:
         FORCE_STACK_ALIGN void print(const char* text) override;
@@ -31,9 +36,22 @@ namespace {
 
     void Exports::print(const char* const text)
     {
-        if ((text != nullptr) && (*text != '\0')) {
-            Util::log_info(text);
+        if ((text == nullptr) || (*text == '\0')) {
+            return;
         }
+
+        if (output_filter && output_filter(text)) {
+            return;
+        }
+
+        Util::log_info(text);
+    }
+}
+
+namespace Core {
+    void set_output_filter(OutputFilter filter)
+    {
+        output_filter = std::move(filter);
     }
 }
 
