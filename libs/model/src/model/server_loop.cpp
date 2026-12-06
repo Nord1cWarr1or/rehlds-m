@@ -52,6 +52,7 @@ namespace {
         return false;
     }
 
+#ifdef _WIN32
     /// Calculates an adaptive smoothing coefficient for use in an exponential moving average calculation.
     ATTR_HOT double calculate_adaptive_smoothing_coefficient(
       const std::chrono::nanoseconds& duration, const std::chrono::nanoseconds& ama_duration) noexcept
@@ -67,9 +68,11 @@ namespace {
                ((slow_smoothing_coefficient - fast_smoothing_coefficient) *
                 std::exp(-std::abs((duration.count() - ama_duration.count()) / ama_duration.count())));
     }
+#endif
 }
 
 namespace Model {
+#ifdef _WIN32
     void ServerLoop::run(Common::DedicatedServerApiInterface& serverapi_interface, int target_fps) noexcept
     {
         assert(target_fps > 0);
@@ -80,23 +83,17 @@ namespace Model {
         const auto target_sleep_duration = std::chrono::nanoseconds(1'000'000'000 / target_fps);
         auto ama_duration = std::chrono::nanoseconds{0}; // Adaptive moving average of loop execution times
 
-#ifdef _WIN32
         ::LARGE_INTEGER interval{};
         Util::ntdll::set_timer_resolution_or_abort(1);
-#endif
 
         while (serverapi_interface.run_frame()) {
             const auto start_time = std::chrono::steady_clock::now();
 
-#ifdef _WIN32
             const auto sleep_duration = std::max(std::chrono::nanoseconds{100}, target_sleep_duration - ama_duration);
             interval.QuadPart = sleep_duration.count() / (-100LL);
             Util::ntdll::delay_execution(FALSE, &interval);
             update_status(serverapi_interface);
-#else
-            const auto sleep_duration = std::max(std::chrono::nanoseconds{1}, target_sleep_duration - ama_duration);
-            std::this_thread::sleep_for(sleep_duration);
-#endif
+
             process_tasks();
             process_input(serverapi_interface);
 
@@ -108,6 +105,37 @@ namespace Model {
               std::chrono::duration_cast<std::chrono::nanoseconds>((alpha * duration) + ((1 - alpha) * ama_duration));
         }
     }
+#else
+    void ServerLoop::run(Common::DedicatedServerApiInterface& serverapi_interface, const int target_fps) noexcept
+    {
+        assert(target_fps > 0);
+
+        using Clock = std::chrono::steady_clock;
+
+        // Frames start on a fixed schedule (start + N * period) instead of sleeping for an estimated
+        // remainder: the frame work, the loop overhead and the sleep overshoot are absorbed by the next
+        // sleep, so the average rate matches the target exactly
+        const auto period = std::chrono::nanoseconds{1'000'000'000 / target_fps};
+        const auto max_lag = period * 5;
+        auto next_frame_time = Clock::now();
+
+        while (serverapi_interface.run_frame()) {
+            process_tasks();
+            process_input(serverapi_interface);
+
+            next_frame_time += period;
+
+            // Short frame time spikes are caught up by starting the next frames at once; after a longer
+            // stall (e.g. a map change) the schedule restarts instead of running a long burst of frames
+            if (const auto now = Clock::now(); now > (next_frame_time + max_lag)) {
+                next_frame_time = now;
+            }
+            else {
+                std::this_thread::sleep_until(next_frame_time);
+            }
+        }
+    }
+#endif
 
     void ServerLoop::process_tasks()
     {
