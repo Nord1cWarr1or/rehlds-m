@@ -21,10 +21,10 @@
 #include "view/console_input.hpp"
 #include "util/linux/system/error.hpp"
 #include "util/logger.hpp"
+#include "util/utf8.hpp"
 #include "view/escape_sequence.hpp"
 #include "view/linux/terminal_settings.hpp"
 #include "view/linux/tty_redirect.hpp"
-#include "view/utf8.hpp"
 #include <array>
 #include <poll.h>
 #include <string>
@@ -92,7 +92,7 @@ namespace View {
 
     int ConsoleInput::handle_utf8_input(const int lead)
     {
-        const auto length = utf8::sequence_length(static_cast<unsigned char>(lead));
+        const auto length = Util::utf8::sequence_length(static_cast<unsigned char>(lead));
 
         if (length < 2) {
             return 0;
@@ -108,14 +108,14 @@ namespace View {
             }
 
             // A byte that cannot continue the character starts the next input
-            if (!utf8::is_continuation(static_cast<unsigned char>(next))) {
+            if (!Util::utf8::is_continuation(static_cast<unsigned char>(next))) {
                 return next;
             }
 
             bytes.push_back(static_cast<std::string::value_type>(next));
         }
 
-        if (utf8::is_printable_char(bytes)) {
+        if (Util::utf8::is_printable_char(bytes)) {
             editor_->apply(&InputLine::insert, bytes);
         }
 

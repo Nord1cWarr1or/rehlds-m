@@ -24,9 +24,7 @@ target_sources("${TARGET_NAME}"
     "${CPP_SOURCES_DIR}/console_view.cpp"
     "${CPP_SOURCES_DIR}/escape_sequence.cpp"
     "${CPP_SOURCES_DIR}/input_line.cpp"
-    "${CPP_SOURCES_DIR}/input_line_editor.cpp"
-    "${CPP_SOURCES_DIR}/utf8.cpp"
-)
+    "${CPP_SOURCES_DIR}/input_line_editor.cpp")
 
 #-------------------------------------------------------------------------------
 # Link Libraries

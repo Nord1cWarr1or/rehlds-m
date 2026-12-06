@@ -19,7 +19,7 @@
  */
 
 #include "view/input_line_editor.hpp"
-#include "view/utf8.hpp"
+#include "util/utf8.hpp"
 
 namespace {
     /// An unterminated output fragment longer than this is written out as a line of its own.
@@ -42,7 +42,7 @@ namespace {
             if ('\t' == ch) {
                 column = ((column / tab_width) + 1) * tab_width;
             }
-            else if (!View::utf8::is_continuation(static_cast<unsigned char>(ch))) {
+            else if (!Util::utf8::is_continuation(static_cast<unsigned char>(ch))) {
                 ++column;
             }
         }

@@ -24,7 +24,7 @@
 #include <string>
 #include <string_view>
 
-/// UTF-8 validation helpers for text that crosses a trust boundary (engine output, network input).
+/// UTF-8 helpers: validation of untrusted text (engine output, console input) and character navigation.
 namespace Util::utf8 {
     /// The UTF-8 encoded replacement character U+FFFD.
     inline constexpr std::string_view replacement_character = "\xEF\xBF\xBD";
@@ -103,6 +103,61 @@ namespace Util::utf8 {
         }
 
         return length;
+    }
+
+    /**
+     * @brief Checks whether the bytes form exactly one well-formed UTF-8 character that can be typed.
+     *
+     * Rejects ill-formed sequences (see \c well_formed_length) and C0/C1 control characters.
+     */
+    [[nodiscard]] constexpr bool is_printable_char(const std::string_view bytes) noexcept
+    {
+        if (well_formed_length(bytes) != bytes.size() || bytes.empty()) {
+            return false;
+        }
+
+        const auto lead = static_cast<unsigned char>(bytes[0]);
+
+        if (1 == bytes.size()) {
+            return (lead >= 0x20U) && (lead != 0x7FU);
+        }
+
+        // U+0080..U+009F are C1 controls
+        return (0xC2U != lead) || (static_cast<unsigned char>(bytes[1]) >= 0xA0U);
+    }
+
+    /// Returns the start of the character that precedes the position.
+    [[nodiscard]] inline std::size_t previous_char(const std::string_view text, std::size_t position) noexcept
+    {
+        while ((position > 0) && is_continuation(static_cast<unsigned char>(text[--position]))) {}
+
+        return position;
+    }
+
+    /// Returns the position that follows the character at the position.
+    [[nodiscard]] inline std::size_t next_char(const std::string_view text, std::size_t position) noexcept
+    {
+        if (position >= text.size()) {
+            return text.size();
+        }
+
+        while ((++position < text.size()) && is_continuation(static_cast<unsigned char>(text[position]))) {}
+
+        return position;
+    }
+
+    /// Returns the number of characters in the text (one terminal column each).
+    [[nodiscard]] inline std::size_t char_count(const std::string_view text) noexcept
+    {
+        std::size_t count = 0;
+
+        for (const auto byte : text) {
+            if (!is_continuation(static_cast<unsigned char>(byte))) {
+                ++count;
+            }
+        }
+
+        return count;
     }
 
     /**

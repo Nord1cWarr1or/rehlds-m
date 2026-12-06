@@ -19,7 +19,7 @@
  */
 
 #include "view/input_line.hpp"
-#include "view/utf8.hpp"
+#include "util/utf8.hpp"
 #include <utility>
 
 namespace {
@@ -49,7 +49,7 @@ namespace View {
             return false;
         }
 
-        const auto start = utf8::previous_char(text_, cursor_);
+        const auto start = Util::utf8::previous_char(text_, cursor_);
         text_.erase(start, cursor_ - start);
         cursor_ = start;
 
@@ -62,7 +62,7 @@ namespace View {
             return false;
         }
 
-        text_.erase(cursor_, utf8::next_char(text_, cursor_) - cursor_);
+        text_.erase(cursor_, Util::utf8::next_char(text_, cursor_) - cursor_);
 
         return true;
     }
@@ -73,7 +73,7 @@ namespace View {
             return false;
         }
 
-        cursor_ = utf8::previous_char(text_, cursor_);
+        cursor_ = Util::utf8::previous_char(text_, cursor_);
 
         return true;
     }
@@ -84,7 +84,7 @@ namespace View {
             return false;
         }
 
-        cursor_ = utf8::next_char(text_, cursor_);
+        cursor_ = Util::utf8::next_char(text_, cursor_);
 
         return true;
     }
