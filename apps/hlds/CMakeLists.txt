@@ -77,6 +77,7 @@ target_link_libraries("${TARGET_NAME}"
   PRIVATE
     "${LIB_COMMON}"
     "${LIB_CORE}"
+    "${LIB_IPC}"
     "${LIB_MODEL}"
     "${LIB_PRESENTER}"
     "${LIB_VIEW}"

@@ -568,6 +568,7 @@
         "hlds",
         "common_tests",
         "core_tests",
+        "ipc_tests",
         "model_tests",
         "util_tests",
         "view_tests"
@@ -728,6 +729,7 @@
         "hlds",
         "common_tests",
         "core_tests",
+        "ipc_tests",
         "model_tests",
         "util_tests",
         "view_tests"

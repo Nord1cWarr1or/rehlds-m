@@ -23,6 +23,7 @@ target_sources("${TARGET_NAME}"
   PRIVATE
     "${CPP_SOURCES_DIR}/circular_buffer.cpp"
     "${CPP_SOURCES_DIR}/observable.cpp"
+    "${CPP_SOURCES_DIR}/utf8.cpp"
 )
 
 #-------------------------------------------------------------------------------

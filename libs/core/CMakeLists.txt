@@ -29,6 +29,7 @@ target_sources("${TARGET_NAME}"
     "${CPP_SOURCES_DIR}/exports.cpp"
     "${HPP_SOURCES_DIR}/cmdline_args.hpp"
     "${HPP_SOURCES_DIR}/cmdline_processor.hpp"
+    "${HPP_SOURCES_DIR}/exports.hpp"
     "${HPP_SOURCES_DIR}/init.hpp"
 
   PRIVATE

@@ -35,6 +35,7 @@ target_sources("${TARGET_NAME}"
     "${HPP_SOURCES_DIR}/string.hpp"
     "${HPP_SOURCES_DIR}/system.hpp"
     "${HPP_SOURCES_DIR}/threadsafe_queue.hpp"
+    "${HPP_SOURCES_DIR}/utf8.hpp"
 
   PRIVATE
     "${CPP_SOURCES_DIR}/file.cpp"

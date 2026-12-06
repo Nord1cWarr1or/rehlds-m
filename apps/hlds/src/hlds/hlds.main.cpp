@@ -21,7 +21,9 @@
 #include "common/engine/engine_wrapper.hpp"
 #include "core/cmdline_args.hpp"
 #include "core/cmdline_processor.hpp"
+#include "core/exports.hpp"
 #include "core/init.hpp"
+#include "ipc/runtime.hpp"
 #include "model/console_commands.hpp"
 #include "model/server_loop.hpp"
 #include "model/userinput_history.hpp"
@@ -31,11 +33,12 @@
 #include "view/console_view.hpp"
 #include "view/input_line_editor.hpp"
 #include <memory>
+#include <string_view>
 
 namespace {
     int run_server_loop(
       const Core::CmdLineArgs& cmdline_args, const std::shared_ptr<View::BaseView>& view,
-      const std::shared_ptr<View::InputLineEditor>& editor)
+      const std::shared_ptr<View::InputLineEditor>& editor, const std::shared_ptr<Ipc::Runtime>& ipc)
     {
         auto& engine = Common::EngineWrapper::get_instance();
         auto* system_interface = engine.get_interface_system();
@@ -52,6 +55,10 @@ namespace {
 
         const auto output_presenter = std::make_unique<Presenter::OutputPresenter>(server_loop, view);
         const auto console_input = std::make_unique<View::ConsoleInput>(input_presenter, editor);
+
+        if (ipc != nullptr) {
+            ipc->start_server(server_loop);
+        }
 
         server_loop->run(serverapi_interface);
         serverapi_interface.shutdown();
@@ -74,10 +81,18 @@ int main(const int argc, const char** const argv)
     const Core::CmdLineProcessor cmdline_processor{};
     cmdline_processor.process(cmdline_args);
 
+    const auto ipc = Ipc::Runtime::create(cmdline_args.get_argument_option("ipcsock"));
+
+    if (ipc != nullptr) {
+        Core::set_output_filter([ipc](const std::string_view text) {
+            return ipc->filter_output(text);
+        });
+    }
+
     Core::init_locale();
     Core::init_socket();
     Core::init_filesystem();
     Core::init_engine(cmdline_args);
 
-    return run_server_loop(cmdline_args, console_view, input_line_editor);
+    return run_server_loop(cmdline_args, console_view, input_line_editor, ipc);
 }

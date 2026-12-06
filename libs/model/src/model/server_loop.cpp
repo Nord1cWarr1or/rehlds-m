@@ -120,6 +120,7 @@ namespace Model {
         auto next_frame_time = Clock::now();
 
         while (serverapi_interface.run_frame()) {
+            update_status(serverapi_interface);
             process_tasks();
             process_input(serverapi_interface);
 
@@ -163,6 +164,10 @@ namespace Model {
         status_.current_map.resize(32U, '\0');
         serverapi_interface.update_status(
           &status_.fps, &status_.num_players, &status_.max_players, status_.current_map.data());
+
+        if (const auto terminator = status_.current_map.find('\0'); terminator != std::string::npos) {
+            status_.current_map.resize(terminator);
+        }
 
         notify(ServerLoopEvent::status_updated);
     }
