@@ -96,6 +96,7 @@ namespace Model {
 #else
             const auto sleep_duration = std::max(std::chrono::nanoseconds{1}, target_sleep_duration - ama_duration);
             std::this_thread::sleep_for(sleep_duration);
+            update_status(serverapi_interface);
 #endif
             process_tasks();
             process_input(serverapi_interface);
@@ -135,6 +136,10 @@ namespace Model {
         status_.current_map.resize(32U, '\0');
         serverapi_interface.update_status(
           &status_.fps, &status_.num_players, &status_.max_players, status_.current_map.data());
+
+        if (const auto terminator = status_.current_map.find('\0'); terminator != std::string::npos) {
+            status_.current_map.resize(terminator);
+        }
 
         notify(ServerLoopEvent::status_updated);
     }

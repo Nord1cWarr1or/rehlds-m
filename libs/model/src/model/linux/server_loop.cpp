@@ -157,6 +157,7 @@ namespace Model {
 
             while (serverapi_interface.run_frame()) {
                 sleep_thread();
+                update_status(serverapi_interface);
                 process_tasks();
                 process_input(serverapi_interface);
             }
