@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include "view/input_line_editor.hpp"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -45,8 +46,9 @@ namespace View {
          * @brief Constructs a new ConsoleInput object.
          *
          * @param input_presenter A shared pointer to an \c Presenter::InputPresenter object.
+         * @param editor The editor that holds and renders the input line.
          */
-        explicit ConsoleInput(InputPresenterPtr input_presenter);
+        ConsoleInput(InputPresenterPtr input_presenter, std::shared_ptr<InputLineEditor> editor);
 
         /// Move constructor.
         ConsoleInput(ConsoleInput&&) = delete;
@@ -79,24 +81,31 @@ namespace View {
         /// A shared pointer to an \c Presenter::InputPresenter
         InputPresenterPtr input_presenter_;
 
+        /// The editor that holds and renders the input line.
+        std::shared_ptr<InputLineEditor> editor_;
+
         /// Indicates whether the input worker thread is running.
         std::atomic<bool> running_{};
 
         /// The input worker thread.
         std::thread input_thread_{};
 
-        /// The current input line.
-        std::string input_line_{};
-
         /// Saved input line.
         std::optional<std::string> saved_input_{};
-
-        /// The current cursor position in the input line.
-        std::string::size_type cursor_position_{};
 
 #ifndef _WIN32
         /// Handles ANSI escape codes.
         void handle_escape();
+
+        /**
+         * @brief Reads the rest of a multi-byte UTF-8 character and inserts it into the input line.
+         *
+         * @param lead The first byte of the character.
+         *
+         * @return A byte that was read but does not belong to the character (it must be handled
+         * as the next input), or 0.
+         */
+        int handle_utf8_input(int lead);
 #endif
         /// Handles the up arrow key.
         void handle_up_arrow();
@@ -133,8 +142,5 @@ namespace View {
 
         /// Reads input from the console (runs in a separate thread).
         void read_input();
-
-        /// Clears the current input line from the console.
-        void clear_input();
     };
 }

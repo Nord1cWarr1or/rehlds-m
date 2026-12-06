@@ -22,11 +22,24 @@
 
 #include "util/log_output.hpp"
 #include "view/base_view.hpp"
-#include <fmt/core.h>
+#include "view/input_line_editor.hpp"
+#include <cassert>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace View {
     class ConsoleView final : public BaseView, public Util::LogOutput {
       public:
+        /**
+         * @brief Constructs a new ConsoleView object.
+         *
+         * @param editor The input line editor; console output is written through it,
+         * so the line the user is typing stays intact.
+         */
+        explicit ConsoleView(std::shared_ptr<InputLineEditor> editor);
+
         /**
          * @brief Prints the given text.
          *
@@ -52,7 +65,16 @@ namespace View {
          * @param message The formatted log message to be written.
          */
         void write_log(std::string_view message) override;
+
+      private:
+        /// The input line editor the console output is written through.
+        std::shared_ptr<InputLineEditor> editor_;
     };
+
+    inline ConsoleView::ConsoleView(std::shared_ptr<InputLineEditor> editor) : editor_(std::move(editor))
+    {
+        assert(editor_ != nullptr);
+    }
 
     inline void ConsoleView::display_server_status(
       const float /* fps */, const int /* num_players */, const int /* max_players */, const std::string& /* map */)
@@ -62,9 +84,9 @@ namespace View {
 
     inline int ConsoleView::print(const std::string_view text)
     {
-        fmt::print(text);
+        editor_->write_output(text);
 
-        return std::fflush(stdout);
+        return 0;
     }
 
     inline void ConsoleView::write_log(const std::string_view message)
